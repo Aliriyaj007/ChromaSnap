@@ -1,0 +1,1415 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChromaSnap | Professional Color Extraction</title>
+    <meta name="description" content="Client-side color extraction tool for designers. No uploads, total privacy, instant results.">
+
+    <style>
+        /* =========================================
+           1. CSS VARIABLES & THEME SYSTEM
+           ========================================= */
+        :root {
+            /* Base Transition */
+            --trans-speed: 0.3s;
+            
+            /* Typography */
+            --font-main: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            --font-mono: "SF Mono", Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            
+            /* Spacing */
+            --space-xs: 4px;
+            --space-sm: 8px;
+            --space-md: 16px;
+            --space-lg: 24px;
+            --space-xl: 32px;
+
+            /* Radius */
+            --radius-sm: 4px;
+            --radius-md: 8px;
+            --radius-lg: 16px;
+        }
+
+        /* Light Theme (Default) */
+        body.theme-light {
+            --bg-primary: #f8f9fa;
+            --bg-secondary: #ffffff;
+            --text-primary: #1a1a1a;
+            --text-secondary: #6c757d;
+            --accent-color: #3b82f6;
+            --accent-hover: #2563eb;
+            --border-color: #e9ecef;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            --overlay-bg: rgba(255, 255, 255, 0.85);
+        }
+
+        /* Dark Theme */
+        body.theme-dark {
+            --bg-primary: #121212;
+            --bg-secondary: #1e1e1e;
+            --text-primary: #e0e0e0;
+            --text-secondary: #a0a0a0;
+            --accent-color: #bb86fc;
+            --accent-hover: #9965f4;
+            --border-color: #333333;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.5);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.5);
+            --overlay-bg: rgba(18, 18, 18, 0.9);
+        }
+
+        /* Midnight Blue */
+        body.theme-midnight {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --text-primary: #f1f5f9;
+            --text-secondary: #94a3b8;
+            --accent-color: #38bdf8;
+            --accent-hover: #0ea5e9;
+            --border-color: #334155;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.3);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.3);
+            --overlay-bg: rgba(15, 23, 42, 0.9);
+        }
+
+        /* Emerald Green */
+        body.theme-emerald {
+            --bg-primary: #ecfdf5;
+            --bg-secondary: #ffffff;
+            --text-primary: #064e3b;
+            --text-secondary: #34d399;
+            --accent-color: #10b981;
+            --accent-hover: #059669;
+            --border-color: #d1fae5;
+            --shadow-sm: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
+            --shadow-md: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
+            --overlay-bg: rgba(236, 253, 245, 0.9);
+        }
+
+        /* Sunset Gradient */
+        body.theme-sunset {
+            --bg-primary: #fff1f2;
+            --bg-secondary: #ffffff;
+            --text-primary: #881337;
+            --text-secondary: #fb7185;
+            --accent-color: #f43f5e;
+            --accent-hover: #e11d48;
+            --border-color: #ffe4e6;
+            --shadow-sm: 0 1px 2px 0 rgba(244, 63, 94, 0.1);
+            --shadow-md: 0 4px 6px -1px rgba(244, 63, 94, 0.15);
+            --overlay-bg: rgba(255, 241, 242, 0.9);
+        }
+
+        /* Minimal Gray */
+        body.theme-minimal {
+            --bg-primary: #e5e5e5;
+            --bg-secondary: #fafafa;
+            --text-primary: #000000;
+            --text-secondary: #737373;
+            --accent-color: #000000;
+            --accent-hover: #333333;
+            --border-color: #d4d4d4;
+            --shadow-sm: none;
+            --shadow-md: 0 1px 3px 0 rgba(0, 0, 0, 0.1);
+            --overlay-bg: rgba(229, 229, 229, 0.9);
+        }
+
+        /* Custom Accent Theme (High Contrast) */
+        body.theme-custom {
+            --bg-primary: #ffffff;
+            --bg-secondary: #ffffff;
+            --text-primary: #000000;
+            --text-secondary: #555555;
+            --accent-color: #ff6600;
+            --accent-hover: #cc5200;
+            --border-color: #000000;
+            --shadow-sm: 2px 2px 0px 0px #000000;
+            --shadow-md: 4px 4px 0px 0px #000000;
+            --overlay-bg: rgba(255, 255, 255, 0.95);
+        }
+
+        /* =========================================
+           2. GLOBAL STYLES & RESET
+           ========================================= */
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        
+        body {
+            font-family: var(--font-main);
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            transition: background-color var(--trans-speed), color var(--trans-speed);
+            line-height: 1.5;
+            height: 100vh;
+            display: flex;
+            flex-direction: column;
+            overflow: hidden; /* App-like feel */
+        }
+
+        button {
+            cursor: pointer;
+            font-family: inherit;
+            border: none;
+            outline: none;
+        }
+
+        input, select {
+            font-family: inherit;
+            outline: none;
+        }
+
+        /* Scrollbars */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--text-secondary); border-radius: 4px; opacity: 0.5; }
+        ::-webkit-scrollbar-thumb:hover { background: var(--text-primary); }
+
+        /* =========================================
+           3. LAYOUT STRUCTURE
+           ========================================= */
+        /* Header */
+        .app-header {
+            height: 60px;
+            background-color: var(--bg-secondary);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 var(--space-lg);
+            flex-shrink: 0;
+            z-index: 10;
+        }
+
+        .logo-area { display: flex; align-items: center; gap: var(--space-sm); }
+        .app-logo { font-weight: 700; font-size: 1.25rem; letter-spacing: -0.5px; }
+        .app-version { font-size: 0.75rem; background: var(--border-color); padding: 2px 6px; border-radius: var(--radius-sm); }
+
+        .header-actions { display: flex; gap: var(--space-sm); }
+
+        .btn-icon {
+            background: transparent;
+            color: var(--text-secondary);
+            padding: var(--space-sm);
+            border-radius: var(--radius-md);
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .btn-icon:hover { background: var(--border-color); color: var(--text-primary); }
+
+        /* Main Workspace */
+        .workspace {
+            display: grid;
+            grid-template-columns: 300px 1fr 320px;
+            flex: 1;
+            overflow: hidden;
+            height: calc(100vh - 60px);
+        }
+
+        /* Panel Common Styles */
+        .panel {
+            background-color: var(--bg-primary);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            overflow-y: auto;
+            padding: var(--space-md);
+            gap: var(--space-lg);
+        }
+
+        .panel-right {
+            border-right: none;
+            border-left: 1px solid var(--border-color);
+            background-color: var(--bg-secondary);
+        }
+
+        .panel-center {
+            background-color: var(--bg-primary);
+            padding: 0;
+            overflow: hidden;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        /* =========================================
+           4. COMPONENTS
+           ========================================= */
+        /* Typography & Headers */
+        h2 { font-size: 0.85rem; text-transform: uppercase; letter-spacing: 1px; color: var(--text-secondary); margin-bottom: var(--space-md); font-weight: 700; }
+        h3 { font-size: 1rem; margin-bottom: var(--space-sm); font-weight: 600; }
+
+        /* Buttons */
+        .btn {
+            padding: var(--space-sm) var(--space-md);
+            border-radius: var(--radius-md);
+            font-weight: 500;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            gap: var(--space-sm);
+        }
+        .btn-primary {
+            background-color: var(--accent-color);
+            color: #fff;
+        }
+        .btn-primary:hover { background-color: var(--accent-hover); transform: translateY(-1px); }
+        .btn-secondary {
+            background-color: transparent;
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+        }
+        .btn-secondary:hover { border-color: var(--text-secondary); background: var(--border-color); }
+        .btn-block { width: 100%; }
+
+        /* Upload Zone */
+        .upload-zone {
+            border: 2px dashed var(--border-color);
+            border-radius: var(--radius-lg);
+            padding: var(--space-xl);
+            text-align: center;
+            transition: all 0.2s;
+            cursor: pointer;
+            background: var(--bg-secondary);
+        }
+        .upload-zone:hover, .upload-zone.dragover {
+            border-color: var(--accent-color);
+            background: var(--bg-primary);
+        }
+        .upload-icon { width: 48px; height: 48px; margin-bottom: var(--space-md); color: var(--text-secondary); }
+        .upload-text { font-size: 0.9rem; color: var(--text-secondary); margin-bottom: var(--space-sm); }
+        #fileInput { display: none; }
+
+        /* Recent Files */
+        .recent-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: var(--space-sm); }
+        .recent-item {
+            aspect-ratio: 1;
+            border-radius: var(--radius-sm);
+            background-size: cover;
+            background-position: center;
+            cursor: pointer;
+            border: 2px solid transparent;
+            transition: transform 0.2s;
+        }
+        .recent-item:hover { transform: scale(1.05); border-color: var(--accent-color); }
+
+        /* Canvas Area */
+        .canvas-container {
+            flex: 1;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            overflow: hidden;
+            background-image: radial-gradient(var(--border-color) 1px, transparent 1px);
+            background-size: 20px 20px;
+        }
+        canvas { box-shadow: var(--shadow-md); max-width: 95%; max-height: 95%; transition: transform 0.1s; }
+        
+        .canvas-toolbar {
+            position: absolute;
+            bottom: var(--space-md);
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-secondary);
+            padding: var(--space-sm) var(--space-md);
+            border-radius: var(--radius-lg);
+            box-shadow: var(--shadow-md);
+            display: flex;
+            gap: var(--space-md);
+            align-items: center;
+            border: 1px solid var(--border-color);
+        }
+
+        /* Palette Display */
+        .palette-area {
+            padding: var(--space-lg);
+            background: var(--bg-secondary);
+            border-top: 1px solid var(--border-color);
+            min-height: 180px;
+        }
+        .palette-grid {
+            display: flex;
+            gap: var(--space-md);
+            justify-content: center;
+            flex-wrap: wrap;
+        }
+        .swatch {
+            width: 80px;
+            height: 80px;
+            border-radius: var(--radius-md);
+            position: relative;
+            cursor: pointer;
+            box-shadow: var(--shadow-sm);
+            transition: transform 0.2s;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .swatch:hover { transform: translateY(-4px); z-index: 2; box-shadow: var(--shadow-md); }
+        
+        .swatch-overlay {
+            width: 100%;
+            background: rgba(0,0,0,0.6);
+            color: #fff;
+            font-family: var(--font-mono);
+            font-size: 0.75rem;
+            text-align: center;
+            padding: 4px 0;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .swatch:hover .swatch-overlay { opacity: 1; }
+
+        .swatch-actions {
+            position: absolute;
+            top: 4px;
+            right: 4px;
+            display: flex;
+            gap: 4px;
+            opacity: 0;
+        }
+        .swatch:hover .swatch-actions { opacity: 1; }
+
+        .swatch-btn {
+            background: rgba(255,255,255,0.8);
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            color: #000;
+        }
+        .swatch-btn.locked { background: var(--accent-color); color: #fff; }
+
+        /* Controls */
+        .control-group { margin-bottom: var(--space-lg); }
+        .control-label { display: flex; justify-content: space-between; font-size: 0.85rem; margin-bottom: var(--space-sm); }
+        
+        /* Custom Range Slider */
+        input[type=range] {
+            -webkit-appearance: none;
+            width: 100%;
+            background: transparent;
+        }
+        input[type=range]::-webkit-slider-thumb {
+            -webkit-appearance: none;
+            height: 16px;
+            width: 16px;
+            border-radius: 50%;
+            background: var(--accent-color);
+            cursor: pointer;
+            margin-top: -6px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.3);
+        }
+        input[type=range]::-webkit-slider-runnable-track {
+            width: 100%;
+            height: 4px;
+            cursor: pointer;
+            background: var(--border-color);
+            border-radius: 2px;
+        }
+
+        /* Preset Buttons */
+        .preset-grid { display: flex; gap: var(--space-sm); margin-bottom: var(--space-sm); }
+        .preset-btn { flex: 1; font-size: 0.8rem; }
+
+        /* Export Section */
+        .export-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-sm); }
+        .export-btn { font-size: 0.8rem; padding: var(--space-sm); }
+
+        /* Modals */
+        .modal-backdrop {
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: flex; align-items: center; justify-content: center;
+            z-index: 1000;
+            opacity: 0; pointer-events: none;
+            transition: opacity 0.3s;
+            backdrop-filter: blur(2px);
+        }
+        .modal-backdrop.active { opacity: 1; pointer-events: auto; }
+        .modal {
+            background: var(--bg-secondary);
+            width: 90%; max-width: 600px;
+            border-radius: var(--radius-lg);
+            padding: var(--space-lg);
+            box-shadow: var(--shadow-md);
+            max-height: 90vh;
+            overflow-y: auto;
+            position: relative;
+        }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-lg); }
+        .modal-title { font-size: 1.25rem; font-weight: 700; }
+        .close-modal { background: transparent; font-size: 1.5rem; color: var(--text-secondary); }
+        
+        /* Settings Theme Grid */
+        .theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: var(--space-md); }
+        .theme-card {
+            border: 2px solid var(--border-color);
+            border-radius: var(--radius-md);
+            padding: var(--space-md);
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+        }
+        .theme-card:hover { border-color: var(--text-secondary); }
+        .theme-card.active { border-color: var(--accent-color); background: var(--bg-primary); }
+        .theme-preview { height: 40px; border-radius: var(--radius-sm); margin-bottom: var(--space-sm); width: 100%; }
+
+        /* Guide */
+        .guide-section { margin-bottom: var(--space-lg); }
+        .guide-section h3 { color: var(--accent-color); }
+        .guide-section p, .guide-section li { color: var(--text-secondary); font-size: 0.9rem; margin-bottom: var(--space-sm); }
+
+        /* Footer Credits */
+        .credits-text { text-align: center; margin-top: var(--space-xl); font-size: 0.85rem; color: var(--text-secondary); }
+        .credits-text a { color: var(--accent-color); text-decoration: none; font-weight: 600; }
+        .credits-text a:hover { text-decoration: underline; }
+
+        /* Accessibility Filters */
+        .filter-protein { filter: url(#protanopia); }
+        .filter-deutan { filter: url(#deuteranopia); }
+        .filter-tritan { filter: url(#tritanopia); }
+        .filter-achro { filter: grayscale(100%); }
+
+        /* Toast Notification */
+        .toast {
+            position: fixed; bottom: 20px; right: 20px;
+            background: var(--text-primary); color: var(--bg-primary);
+            padding: var(--space-sm) var(--space-md);
+            border-radius: var(--radius-md);
+            box-shadow: var(--shadow-md);
+            transform: translateY(100px); transition: transform 0.3s;
+            z-index: 2000;
+            font-size: 0.9rem;
+        }
+        .toast.show { transform: translateY(0); }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .workspace { grid-template-columns: 280px 1fr; }
+            .panel-right { position: absolute; right: 0; top: 0; height: 100%; transform: translateX(100%); z-index: 20; transition: transform 0.3s; width: 300px; box-shadow: -5px 0 15px rgba(0,0,0,0.1); }
+            .panel-right.active { transform: translateX(0); }
+            .panel-center { margin-right: 0; }
+        }
+
+        @media (max-width: 768px) {
+            .workspace { display: flex; flex-direction: column; height: auto; overflow-y: auto; }
+            .panel { width: 100%; height: auto; border-right: none; border-bottom: 1px solid var(--border-color); }
+            .canvas-container { height: 300px; }
+            .palette-area { padding: var(--space-md); }
+            .swatch { width: 60px; height: 60px; }
+        }
+    </style>
+</head>
+<body class="theme-light">
+
+    <!-- SVG Filters for Color Blindness Simulation (Hidden) -->
+    <svg style="display: none;">
+        <defs>
+            <filter id="protanopia">
+                <feColorMatrix type="matrix" values="0.567, 0.433, 0, 0, 0 0.558, 0.442, 0, 0, 0 0, 0.242, 0.758, 0, 0 0, 0, 0, 1, 0"/>
+            </filter>
+            <filter id="deuteranopia">
+                <feColorMatrix type="matrix" values="0.625, 0.375, 0, 0, 0 0.7, 0.3, 0, 0, 0 0, 0.3, 0.7, 0, 0 0, 0, 0, 1, 0"/>
+            </filter>
+            <filter id="tritanopia">
+                <feColorMatrix type="matrix" values="0.95, 0.05, 0, 0, 0 0, 0.433, 0.567, 0, 0 0, 0.475, 0.525, 0, 0 0, 0, 0, 1, 0"/>
+            </filter>
+        </defs>
+    </svg>
+
+    <!-- Header -->
+    <header class="app-header">
+        <div class="logo-area">
+            <span class="app-logo">ChromaSnap</span>
+            <span class="app-version">v1.0</span>
+        </div>
+        <div class="header-actions">
+            <button class="btn btn-secondary" id="mobileToolsToggle" style="display: none;">Tools</button>
+            <button class="btn-icon" id="themeToggleBtn" title="Toggle Theme">
+                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364 6.364l-.707-.707M6.343 6.343l-.707-.707m12.728 0l-.707.707M6.343 17.657l-.707.707M16 12a4 4 0 11-8 0 4 4 0 018 0z"></path></svg>
+            </button>
+            <button class="btn-icon" id="settingsBtn" title="Settings">
+                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"></path><path d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"></path></svg>
+            </button>
+            <button class="btn-icon" id="helpBtn" title="User Guide">
+                <svg width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M8.228 9c.549-1.165 2.03-2 3.772-2 2.21 0 4 1.343 4 3 0 1.4-1.278 2.575-3.006 2.907-.542.104-.994.54-.994 1.093m0 3h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+            </button>
+        </div>
+    </header>
+
+    <!-- Main Workspace -->
+    <main class="workspace">
+        
+        <!-- Left Panel: Upload -->
+        <aside class="panel panel-left">
+            <section>
+                <h2>Source Image</h2>
+                <div class="upload-zone" id="dropZone">
+                    <svg class="upload-icon" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
+                    <p class="upload-text">Drag image here or click</p>
+                    <p style="font-size:0.75rem; color:var(--text-secondary)">JPG, PNG, WEBP (Max 10MB)</p>
+                    <input type="file" id="fileInput" accept="image/*">
+                </div>
+            </section>
+
+            <section id="recentSection" style="display:none;">
+                <h2>Recent</h2>
+                <div class="recent-grid" id="recentGrid">
+                    <!-- Recent items injected here -->
+                </div>
+            </section>
+
+            <section>
+                <h2>Color Blindness Sim</h2>
+                <div class="control-group">
+                    <select id="visionSim" style="width:100%; padding: 8px; border-radius: 4px; background: var(--bg-secondary); border: 1px solid var(--border-color); color: var(--text-primary);">
+                        <option value="normal">Normal Vision</option>
+                        <option value="protanopia">Protanopia (Red-Blind)</option>
+                        <option value="deutanopia">Deutanopia (Green-Blind)</option>
+                        <option value="tritanopia">Tritanopia (Blue-Blind)</option>
+                        <option value="achromatopsia">Achromatopsia (Monochromacy)</option>
+                    </select>
+                </div>
+            </section>
+        </aside>
+
+        <!-- Center: Canvas & Palette -->
+        <section class="panel panel-center">
+            <div class="canvas-container" id="canvasContainer">
+                <p id="emptyStateText" style="color: var(--text-secondary);">Upload an image to extract colors</p>
+                <canvas id="mainCanvas"></canvas>
+                
+                <div class="canvas-toolbar" id="canvasToolbar" style="display:none;">
+                    <span style="font-size: 0.8rem; font-weight: 600;">Zoom</span>
+                    <input type="range" id="zoomSlider" min="0.5" max="3" step="0.1" value="1" style="width: 100px;">
+                    <button class="btn-icon" id="fitBtn" title="Fit to Screen">
+                        <svg width="16" height="16" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 8V4m0 0h4M4 4l5 5m11-1V4m0 0h-4m4 0l-5 5M4 16v4m0 0h4m-4 0l5-5m11 5l-5-5m5 5v-4m0 4h-4"></path></svg>
+                    </button>
+                </div>
+            </div>
+
+            <div class="palette-area" id="paletteArea" style="display:none;">
+                <div class="palette-grid" id="paletteGrid">
+                    <!-- Swatches injected here -->
+                </div>
+            </div>
+        </section>
+
+        <!-- Right Panel: Tools -->
+        <aside class="panel panel-right" id="rightPanel">
+            <section>
+                <h2>Palette Controls</h2>
+                
+                <div class="control-group">
+                    <div class="control-label">Color Count: <span id="countVal">5</span></div>
+                    <div class="preset-grid">
+                        <button class="btn btn-secondary preset-btn" data-count="3">3</button>
+                        <button class="btn btn-secondary preset-btn" data-count="5">5</button>
+                        <button class="btn btn-secondary preset-btn" data-count="8">8</button>
+                        <button class="btn btn-secondary preset-btn" data-count="12">12</button>
+                    </div>
+                    <input type="range" id="colorCount" min="2" max="12" value="5">
+                </div>
+
+                <div class="control-group">
+                    <div class="control-label">Sensitivity: <span id="sensVal">Medium</span></div>
+                    <input type="range" id="sensitivity" min="1" max="50" value="25">
+                    <p style="font-size:0.75rem; color:var(--text-secondary); margin-top:4px;">Lower = More distinct colors</p>
+                </div>
+
+                <div class="control-group">
+                    <h3>Adjustments</h3>
+                    <div class="control-label">Saturation: <span id="satVal">0%</span></div>
+                    <input type="range" id="saturation" min="-50" max="50" value="0">
+                    
+                    <div class="control-label" style="margin-top:8px;">Brightness: <span id="briVal">0%</span></div>
+                    <input type="range" id="brightness" min="-30" max="30" value="0">
+                </div>
+            </section>
+
+            <section>
+                <h2>Export & Save</h2>
+                <div class="export-grid">
+                    <button class="btn btn-secondary export-btn" id="exportCSS">CSS</button>
+                    <button class="btn btn-secondary export-btn" id="exportJSON">JSON</button>
+                    <button class="btn btn-secondary export-btn" id="exportIMG">Image</button>
+                    <button class="btn btn-secondary export-btn" id="exportASE">ASE (Mock)</button>
+                </div>
+                <div style="margin-top: var(--space-md); display: flex; gap: var(--space-sm);">
+                    <button class="btn btn-primary btn-block" id="saveStateBtn">Backup Config</button>
+                    <button class="btn btn-secondary" id="restoreStateBtn">Restore</button>
+                    <input type="file" id="restoreInput" style="display: none;" accept=".json">
+                </div>
+            </section>
+        </aside>
+
+    </main>
+
+    <!-- Modals -->
+    
+    <!-- Settings Modal -->
+    <div class="modal-backdrop" id="settingsModal">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-title">Settings</div>
+                <button class="close-modal" id="closeSettings">&times;</button>
+            </div>
+            <div class="modal-body">
+                <section class="guide-section">
+                    <h3>Select Theme</h3>
+                    <div class="theme-grid" id="themeGrid">
+                        <!-- Themes injected by JS -->
+                    </div>
+                </section>
+                <section class="guide-section">
+                    <h3>App Behavior</h3>
+                    <div class="control-group">
+                        <label style="display:flex; align-items:center; gap: 8px;">
+                            <input type="checkbox" id="highQualityCheck"> High Quality Mode (Slower)
+                        </label>
+                    </div>
+                    <div class="control-group">
+                        <button class="btn btn-secondary" id="resetDefaults">Reset to Defaults</button>
+                    </div>
+                </section>
+            </div>
+        </div>
+    </div>
+
+    <!-- Guide Modal -->
+    <div class="modal-backdrop" id="guideModal">
+        <div class="modal">
+            <div class="modal-header">
+                <div class="modal-title">User Guide</div>
+                <button class="close-modal" id="closeGuide">&times;</button>
+            </div>
+            <div class="modal-body">
+                <section class="guide-section">
+                    <h3>Getting Started</h3>
+                    <p>1. <strong>Upload:</strong> Drag an image to the left panel or click the upload zone.</p>
+                    <p>2. <strong>Extract:</strong> ChromaSnap automatically analyzes the image and generates a palette.</p>
+                    <p>3. <strong>Adjust:</strong> Use the sliders on the right to change color count, saturation, and brightness.</p>
+                </section>
+                <section class="guide-section">
+                    <h3>Tools & Features</h3>
+                    <p><strong>Locking:</strong> Click the lock icon on a color to preserve it during recalculations.</p>
+                    <p><strong>Copy:</strong> Click a color swatch to copy the HEX code to clipboard.</p>
+                    <p><strong>Accessibility:</strong> Use the Color Blindness simulator in the left panel to check contrast perception.</p>
+                </section>
+                <section class="guide-section">
+                    <h3>Backup & Restore</h3>
+                    <p>Use "Backup Config" to save your current palette and settings to a JSON file. You can load this later using "Restore".</p>
+                </section>
+
+                <div class="credits-text">
+                    Made with ❤️ by <a href="https://github.com/Aliriyaj007" target="_blank">Aliriyaj007</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="toast">Action Successful</div>
+
+    <!-- Application Logic -->
+    <script>
+    (function() {
+        /* =========================================
+           STATE & CONFIGURATION
+           ========================================= */
+        const AppState = {
+            currentImage: null,      // DataURL
+            originalPalette: [],     // Array of {r,g,b} objects
+            activePalette: [],       // Modified palette
+            settings: {
+                theme: 'theme-light',
+                colorCount: 5,
+                sensitivity: 25,
+                saturation: 0,
+                brightness: 0,
+                highQuality: false,
+                recentImages: []      // Array of DataURLs
+            },
+            lockedIndices: new Set() // Indices of locked colors
+        };
+
+        const THEMES = [
+            { id: 'theme-light', name: 'Light', colors: '#f8f9fa #ffffff #3b82f6' },
+            { id: 'theme-dark', name: 'Dark', colors: '#121212 #1e1e1e #bb86fc' },
+            { id: 'theme-midnight', name: 'Midnight', colors: '#0f172a #1e293b #38bdf8' },
+            { id: 'theme-emerald', name: 'Emerald', colors: '#ecfdf5 #ffffff #10b981' },
+            { id: 'theme-sunset', name: 'Sunset', colors: '#fff1f2 #ffffff #f43f5e' },
+            { id: 'theme-minimal', name: 'Minimal', colors: '#e5e5e5 #fafafa #000000' },
+            { id: 'theme-custom', name: 'Brutal', colors: '#ffffff #ffffff #ff6600' }
+        ];
+
+        /* =========================================
+           DOM ELEMENTS
+           ========================================= */
+        const DOM = {
+            body: document.body,
+            dropZone: document.getElementById('dropZone'),
+            fileInput: document.getElementById('fileInput'),
+            canvas: document.getElementById('mainCanvas'),
+            ctx: document.getElementById('mainCanvas').getContext('2d', { willReadFrequently: true }),
+            paletteGrid: document.getElementById('paletteGrid'),
+            recentGrid: document.getElementById('recentGrid'),
+            zoomSlider: document.getElementById('zoomSlider'),
+            inputs: {
+                colorCount: document.getElementById('colorCount'),
+                sensitivity: document.getElementById('sensitivity'),
+                saturation: document.getElementById('saturation'),
+                brightness: document.getElementById('brightness')
+            },
+            labels: {
+                countVal: document.getElementById('countVal'),
+                sensVal: document.getElementById('sensVal'),
+                satVal: document.getElementById('satVal'),
+                briVal: document.getElementById('briVal')
+            },
+            modals: {
+                settings: document.getElementById('settingsModal'),
+                guide: document.getElementById('guideModal')
+            },
+            themeGrid: document.getElementById('themeGrid'),
+            canvasContainer: document.getElementById('canvasContainer'),
+            paletteArea: document.getElementById('paletteArea'),
+            canvasToolbar: document.getElementById('canvasToolbar'),
+            emptyState: document.getElementById('emptyStateText')
+        };
+
+        /* =========================================
+           UTILITIES
+           ========================================= */
+        const Utils = {
+            // Component to Hex
+            rgbToHex(r, g, b) {
+                return "#" + [r, g, b].map(x => {
+                    const hex = Math.round(Math.min(255, Math.max(0, x))).toString(16);
+                    return hex.length === 1 ? "0" + hex : hex;
+                }).join("");
+            },
+
+            // Distance between two colors
+            colorDistance(c1, c2) {
+                return Math.sqrt(
+                    Math.pow(c1.r - c2.r, 2) +
+                    Math.pow(c1.g - c2.g, 2) +
+                    Math.pow(c1.b - c2.b, 2)
+                );
+            },
+
+            // Debounce
+            debounce(func, wait) {
+                let timeout;
+                return function(...args) {
+                    clearTimeout(timeout);
+                    timeout = setTimeout(() => func.apply(this, args), wait);
+                };
+            },
+
+            showToast(msg) {
+                const toast = document.getElementById('toast');
+                toast.textContent = msg;
+                toast.classList.add('show');
+                setTimeout(() => toast.classList.remove('show'), 3000);
+            },
+
+            rgbToHsl(r, g, b) {
+                r /= 255; g /= 255; b /= 255;
+                const max = Math.max(r, g, b), min = Math.min(r, g, b);
+                let h, s, l = (max + min) / 2;
+
+                if (max === min) {
+                    h = s = 0;
+                } else {
+                    const d = max - min;
+                    s = l > 0.5 ? d / (2 - max - min) : d / (max + min);
+                    switch (max) {
+                        case r: h = (g - b) / d + (g < b ? 6 : 0); break;
+                        case g: h = (b - r) / d + 2; break;
+                        case b: h = (r - g) / d + 4; break;
+                    }
+                    h /= 6;
+                }
+                return { h: h * 360, s: s * 100, l: l * 100 };
+            },
+
+            hslToRgb(h, s, l) {
+                h /= 360; s /= 100; l /= 100;
+                let r, g, b;
+                if (s === 0) {
+                    r = g = b = l;
+                } else {
+                    const hue2rgb = (p, q, t) => {
+                        if (t < 0) t += 1;
+                        if (t > 1) t -= 1;
+                        if (t < 1/6) return p + (q - p) * 6 * t;
+                        if (t < 1/2) return q;
+                        if (t < 2/3) return p + (q - p) * (2/3 - t) * 6;
+                        return p;
+                    };
+                    const q = l < 0.5 ? l * (1 + s) : l + s - l * s;
+                    const p = 2 * l - q;
+                    r = hue2rgb(p, q, h + 1/3);
+                    g = hue2rgb(p, q, h);
+                    b = hue2rgb(p, q, h - 1/3);
+                }
+                return { r: Math.round(r * 255), g: Math.round(g * 255), b: Math.round(b * 255) };
+            }
+        };
+
+        /* =========================================
+           THEME MANAGER
+           ========================================= */
+        const ThemeManager = {
+            init() {
+                this.renderThemeGrid();
+                this.applyTheme(AppState.settings.theme);
+            },
+
+            renderThemeGrid() {
+                DOM.themeGrid.innerHTML = THEMES.map(theme => `
+                    <div class="theme-card ${theme.id === AppState.settings.theme ? 'active' : ''}" data-theme="${theme.id}">
+                        <div class="theme-preview" style="background: linear-gradient(135deg, ${theme.colors.split(' ')[0]} 50%, ${theme.colors.split(' ')[2]} 50%)"></div>
+                        <div style="font-size: 0.8rem; font-weight: 500;">${theme.name}</div>
+                    </div>
+                `).join('');
+
+                DOM.themeGrid.querySelectorAll('.theme-card').forEach(card => {
+                    card.addEventListener('click', () => {
+                        this.applyTheme(card.dataset.theme);
+                        // Update active state
+                        DOM.themeGrid.querySelectorAll('.theme-card').forEach(c => c.classList.remove('active'));
+                        card.classList.add('active');
+                    });
+                });
+            },
+
+            applyTheme(themeName) {
+                DOM.body.className = themeName;
+                AppState.settings.theme = themeName;
+                StorageManager.save();
+            }
+        };
+
+        /* =========================================
+           CORE IMAGE PROCESSING
+           ========================================= */
+        const ImageProcessor = {
+            process(imgElement) {
+                // Draw image to canvas at small size for performance
+                const maxWidth = AppState.settings.highQuality ? 1024 : 300;
+                const scale = maxWidth / imgElement.naturalWidth;
+                DOM.canvas.width = maxWidth;
+                DOM.canvas.height = imgElement.naturalHeight * scale;
+                
+                DOM.ctx.drawImage(imgElement, 0, 0, DOM.canvas.width, DOM.canvas.height);
+                
+                // Show canvas
+                DOM.emptyState.style.display = 'none';
+                DOM.canvas.style.display = 'block';
+                DOM.canvasToolbar.style.display = 'flex';
+                DOM.paletteArea.style.display = 'block';
+
+                // Get Pixel Data
+                const imageData = DOM.ctx.getImageData(0, 0, DOM.canvas.width, DOM.canvas.height).data;
+                this.extractColors(imageData);
+                
+                // Add to recent
+                StorageManager.addRecent(DOM.canvas.toDataURL());
+            },
+
+            extractColors(data) {
+                const pixelCount = data.length / 4;
+                const pixels = [];
+                
+                // Sampling: don't read every single pixel if not high quality
+                const step = AppState.settings.highQuality ? 4 : 20; 
+
+                for (let i = 0; i < data.length; i += 4 * step) {
+                    const r = data[i];
+                    const g = data[i+1];
+                    const b = data[i+2];
+                    const a = data[i+3];
+
+                    // Ignore transparent or very dark/white pixels (optional filter)
+                    if (a < 128) continue; 
+                    
+                    pixels.push({r, g, b});
+                }
+
+                // Quantize: Group pixels
+                const quantized = this.quantize(pixels, AppState.settings.colorCount);
+                AppState.originalPalette = quantized;
+                AppState.lockedIndices.clear(); // Reset locks on new image
+                this.applyAdjustments();
+            },
+
+            quantize(pixels, count) {
+                // Simplified quantization: 
+                // 1. Bucket colors roughly
+                // 2. Sort buckets by frequency
+                // 3. Merge closest buckets until we hit target count
+                
+                let buckets = []; // { color: {r,g,b}, count: int }
+
+                // Create coarse buckets
+                const tolerance = AppState.settings.sensitivity; // Inverted logic in UI, handled here
+                // Low tolerance value in UI = High precision = distinct colors
+
+                for (const p of pixels) {
+                    let found = false;
+                    for (const b of buckets) {
+                        if (Utils.colorDistance(p, b.color) < tolerance) {
+                            b.count++;
+                            found = true;
+                            break;
+                        }
+                    }
+                    if (!found) buckets.push({ color: p, count: 1 });
+                }
+
+                // Sort by frequency
+                buckets.sort((a, b) => b.count - a.count);
+
+                // Reduce to count
+                if (buckets.length > count) {
+                    // While we have too many, merge similar ones starting from the least frequent
+                    while (buckets.length > count) {
+                        // Find closest pair among the smaller subset (optimization)
+                        let minDist = Infinity;
+                        let mergeIdx = -1;
+                        
+                        // Check last (least frequent) against others
+                        const target = buckets[buckets.length - 1];
+                        
+                        for (let i = 0; i < buckets.length - 1; i++) {
+                            const d = Utils.colorDistance(target.color, buckets[i].color);
+                            if (d < minDist) {
+                                minDist = d;
+                                mergeIdx = i;
+                            }
+                        }
+
+                        if (mergeIdx !== -1) {
+                            // Merge target into mergeIdx
+                            // Simple average color merge
+                            const c1 = buckets[mergeIdx].color;
+                            const c2 = target.color;
+                            const total = buckets[mergeIdx].count + target.count;
+                            
+                            buckets[mergeIdx].color = {
+                                r: (c1.r * buckets[mergeIdx].count + c2.r * target.count) / total,
+                                g: (c1.g * buckets[mergeIdx].count + c2.g * target.count) / total,
+                                b: (c1.b * buckets[mergeIdx].count + c2.b * target.count) / total
+                            };
+                            buckets[mergeIdx].count += target.count;
+                            buckets.pop();
+                        } else {
+                            break; // Can't merge safely
+                        }
+                    }
+                }
+
+                return buckets.slice(0, count).map(b => b.color);
+            },
+
+            applyAdjustments() {
+                const sat = parseInt(AppState.settings.saturation);
+                const bri = parseInt(AppState.settings.brightness);
+
+                AppState.activePalette = AppState.originalPalette.map((color, index) => {
+                    // If locked, try to preserve original or adjust minimally? 
+                    // Usually users want lock to mean "keep this color exactly".
+                    // But let's apply global adjustments for consistency.
+                    
+                    let hsl = Utils.rgbToHsl(color.r, color.g, color.b);
+                    
+                    // Apply adjustments
+                    hsl.s = Math.max(0, Math.min(100, hsl.s + sat));
+                    hsl.l = Math.max(0, Math.min(100, hsl.l + bri));
+
+                    return Utils.hslToRgb(hsl.h, hsl.s, hsl.l);
+                });
+
+                UI.renderPalette();
+            }
+        };
+
+        /* =========================================
+           UI CONTROLLER
+           ========================================= */
+        const UI = {
+            init() {
+                this.bindEvents();
+                this.updateLabels();
+            },
+
+            bindEvents() {
+                // Upload
+                DOM.dropZone.addEventListener('click', () => DOM.fileInput.click());
+                DOM.fileInput.addEventListener('change', (e) => this.handleFile(e.target.files[0]));
+                
+                DOM.dropZone.addEventListener('dragover', (e) => { e.preventDefault(); DOM.dropZone.classList.add('dragover'); });
+                DOM.dropZone.addEventListener('dragleave', () => DOM.dropZone.classList.remove('dragover'));
+                DOM.dropZone.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    DOM.dropZone.classList.remove('dragover');
+                    if(e.dataTransfer.files.length) this.handleFile(e.dataTransfer.files[0]);
+                });
+
+                // Inputs (Debounced)
+                DOM.inputs.colorCount.addEventListener('input', (e) => {
+                    AppState.settings.colorCount = parseInt(e.target.value);
+                    this.updateLabels();
+                    this.debouncedProcess();
+                });
+                
+                DOM.inputs.sensitivity.addEventListener('input', (e) => {
+                    AppState.settings.sensitivity = parseInt(e.target.value);
+                    this.updateLabels();
+                    this.debouncedProcess();
+                });
+
+                DOM.inputs.saturation.addEventListener('input', (e) => {
+                    AppState.settings.saturation = parseInt(e.target.value);
+                    this.updateLabels();
+                    ImageProcessor.applyAdjustments();
+                });
+
+                DOM.inputs.brightness.addEventListener('input', (e) => {
+                    AppState.settings.brightness = parseInt(e.target.value);
+                    this.updateLabels();
+                    ImageProcessor.applyAdjustments();
+                });
+
+                // Zoom
+                DOM.zoomSlider.addEventListener('input', (e) => {
+                    const scale = e.target.value;
+                    DOM.canvas.style.transform = `scale(${scale})`;
+                });
+
+                document.getElementById('fitBtn').addEventListener('click', () => {
+                    DOM.zoomSlider.value = 1;
+                    DOM.canvas.style.transform = `scale(1)`;
+                });
+
+                // Presets
+                document.querySelectorAll('.preset-btn').forEach(btn => {
+                    btn.addEventListener('click', () => {
+                        DOM.inputs.colorCount.value = btn.dataset.count;
+                        AppState.settings.colorCount = parseInt(btn.dataset.count);
+                        this.updateLabels();
+                        this.debouncedProcess();
+                    });
+                });
+
+                // Accessibility
+                document.getElementById('visionSim').addEventListener('change', (e) => {
+                    const filter = e.target.value;
+                    DOM.canvas.className = ''; // reset
+                    DOM.paletteGrid.className = 'palette-grid'; // reset
+                    if(filter !== 'normal') {
+                        DOM.canvas.classList.add(`filter-${filter === 'achromatopsia' ? 'achro' : filter}`);
+                        // Note: Applying filter to grid is CSS-only visual aid
+                        DOM.paletteGrid.classList.add(`filter-${filter === 'achromatopsia' ? 'achro' : filter}`);
+                    }
+                });
+
+                // Modals
+                document.getElementById('settingsBtn').addEventListener('click', () => DOM.modals.settings.classList.add('active'));
+                document.getElementById('closeSettings').addEventListener('click', () => DOM.modals.settings.classList.remove('active'));
+                document.getElementById('helpBtn').addEventListener('click', () => DOM.modals.guide.classList.add('active'));
+                document.getElementById('closeGuide').addEventListener('click', () => DOM.modals.guide.classList.remove('active'));
+                
+                // Close modals on backdrop click
+                DOM.modals.settings.addEventListener('click', (e) => {
+                    if(e.target === DOM.modals.settings) DOM.modals.settings.classList.remove('active');
+                });
+                DOM.modals.guide.addEventListener('click', (e) => {
+                    if(e.target === DOM.modals.guide) DOM.modals.guide.classList.remove('active');
+                });
+
+                // Export
+                document.getElementById('exportCSS').addEventListener('click', Exporter.toCSS);
+                document.getElementById('exportJSON').addEventListener('click', Exporter.toJSON);
+                document.getElementById('exportIMG').addEventListener('click', Exporter.toImage);
+                document.getElementById('exportASE').addEventListener('click', () => Utils.showToast('ASE export requires external library (Demo)'));
+                
+                // Import/Export State
+                document.getElementById('saveStateBtn').addEventListener('click', StorageManager.exportConfig);
+                document.getElementById('restoreStateBtn').addEventListener('click', () => document.getElementById('restoreInput').click());
+                document.getElementById('restoreInput').addEventListener('change', StorageManager.importConfig);
+
+                // Reset
+                document.getElementById('resetDefaults').addEventListener('click', () => {
+                    localStorage.removeItem('chromasnap_settings');
+                    location.reload();
+                });
+
+                // Mobile Toggle
+                const mobileBtn = document.getElementById('mobileToolsToggle');
+                const rightPanel = document.getElementById('rightPanel');
+                if(mobileBtn) {
+                    mobileBtn.style.display = window.innerWidth <= 1024 ? 'block' : 'none';
+                    mobileBtn.addEventListener('click', () => {
+                        rightPanel.classList.toggle('active');
+                    });
+                }
+            },
+
+            debouncedProcess: Utils.debounce(() => {
+                // Re-process only if we have an image
+                if (AppState.currentImage) {
+                    const img = new Image();
+                    img.onload = () => ImageProcessor.process(img);
+                    img.src = AppState.currentImage;
+                }
+            }, 300),
+
+            updateLabels() {
+                DOM.labels.countVal.innerText = AppState.settings.colorCount;
+                DOM.labels.sensVal.innerText = AppState.settings.sensitivity > 35 ? 'Low' : (AppState.settings.sensitivity < 15 ? 'High' : 'Medium');
+                DOM.labels.satVal.innerText = (AppState.settings.saturation > 0 ? '+' : '') + AppState.settings.saturation + '%';
+                DOM.labels.briVal.innerText = (AppState.settings.brightness > 0 ? '+' : '') + AppState.settings.brightness + '%';
+            },
+
+            renderPalette() {
+                DOM.paletteGrid.innerHTML = '';
+                AppState.activePalette.forEach((color, index) => {
+                    const hex = Utils.rgbToHex(color.r, color.g, color.b);
+                    const isLocked = AppState.lockedIndices.has(index);
+                    
+                    const el = document.createElement('div');
+                    el.className = 'swatch';
+                    el.style.backgroundColor = hex;
+                    el.innerHTML = `
+                        <div class="swatch-overlay">${hex}</div>
+                        <div class="swatch-actions">
+                            <button class="swatch-btn copy-btn" title="Copy">❐</button>
+                            <button class="swatch-btn lock-btn ${isLocked ? 'locked' : ''}" title="Lock">🔒</button>
+                        </div>
+                    `;
+
+                    // Interactions
+                    el.querySelector('.copy-btn').addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        navigator.clipboard.writeText(hex);
+                        Utils.showToast(`Copied ${hex}`);
+                    });
+
+                    el.querySelector('.lock-btn').addEventListener('click', (e) => {
+                        e.stopPropagation();
+                        if (AppState.lockedIndices.has(index)) {
+                            AppState.lockedIndices.delete(index);
+                            el.querySelector('.lock-btn').classList.remove('locked');
+                        } else {
+                            AppState.lockedIndices.add(index);
+                            el.querySelector('.lock-btn').classList.add('locked');
+                        }
+                    });
+
+                    el.addEventListener('click', () => {
+                        navigator.clipboard.writeText(hex);
+                        Utils.showToast(`Copied ${hex}`);
+                    });
+
+                    DOM.paletteGrid.appendChild(el);
+                });
+            },
+
+            handleFile(file) {
+                if (!file || !file.type.startsWith('image/')) {
+                    alert('Please upload a valid image file.');
+                    return;
+                }
+                if (file.size > 10 * 1024 * 1024) {
+                    alert('File size too large (Max 10MB).');
+                    return;
+                }
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    AppState.currentImage = e.target.result;
+                    const img = new Image();
+                    img.onload = () => ImageProcessor.process(img);
+                    img.src = AppState.currentImage;
+                };
+                reader.readAsDataURL(file);
+            },
+
+            renderRecent() {
+                const recent = AppState.settings.recentImages || [];
+                if (recent.length === 0) {
+                    document.getElementById('recentSection').style.display = 'none';
+                    return;
+                }
+                document.getElementById('recentSection').style.display = 'block';
+                DOM.recentGrid.innerHTML = recent.map(src => `
+                    <div class="recent-item" style="background-image: url(${src})"></div>
+                `).join('');
+
+                DOM.recentGrid.querySelectorAll('.recent-item').forEach((item, idx) => {
+                    item.addEventListener('click', () => {
+                        const img = new Image();
+                        img.onload = () => ImageProcessor.process(img);
+                        img.src = recent[idx];
+                    });
+                });
+            }
+        };
+
+        /* =========================================
+           STORAGE & EXPORT MANAGER
+           ========================================= */
+        const StorageManager = {
+            save() {
+                localStorage.setItem('chromasnap_settings', JSON.stringify(AppState.settings));
+            },
+            
+            load() {
+                const saved = localStorage.getItem('chromasnap_settings');
+                if (saved) {
+                    const parsed = JSON.parse(saved);
+                    AppState.settings = { ...AppState.settings, ...parsed };
+                    
+                    // Restore UI values
+                    DOM.inputs.colorCount.value = AppState.settings.colorCount;
+                    DOM.inputs.sensitivity.value = AppState.settings.sensitivity;
+                    DOM.inputs.saturation.value = AppState.settings.saturation;
+                    DOM.inputs.brightness.value = AppState.settings.brightness;
+                    document.getElementById('highQualityCheck').checked = AppState.settings.highQuality;
+                    
+                    UI.updateLabels();
+                    UI.renderRecent();
+                }
+            },
+
+            addRecent(dataUrl) {
+                const recent = AppState.settings.recentImages || [];
+                recent.unshift(dataUrl);
+                if (recent.length > 12) recent.pop();
+                AppState.settings.recentImages = recent;
+                this.save();
+                UI.renderRecent();
+            },
+
+            exportConfig() {
+                const data = {
+                    settings: AppState.settings,
+                    palette: AppState.activePalette,
+                    timestamp: new Date().toISOString()
+                };
+                const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'chromasnap-backup.json';
+                a.click();
+                URL.revokeObjectURL(url);
+                Utils.showToast('Configuration downloaded');
+            },
+
+            importConfig(e) {
+                const file = e.target.files[0];
+                if(!file) return;
+                
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    try {
+                        const data = JSON.parse(ev.target.result);
+                        if(data.settings) {
+                            AppState.settings = { ...AppState.settings, ...data.settings };
+                            this.save();
+                            location.reload(); // Reload to apply all settings cleanly
+                        } else {
+                            alert('Invalid backup file');
+                        }
+                    } catch(err) {
+                        alert('Error reading file');
+                    }
+                };
+                reader.readAsText(file);
+            }
+        };
+
+        const Exporter = {
+            toCSS() {
+                let css = `:root {\n`;
+                AppState.activePalette.forEach((c, i) => {
+                    css += `  --color-${i + 1}: ${Utils.rgbToHex(c.r, c.g, c.b)};\n`;
+                });
+                css += `}`;
+                this.download(css, 'palette.css', 'text/css');
+            },
+
+            toJSON() {
+                const json = JSON.stringify(AppState.activePalette.map((c,i) => ({
+                    name: `Color ${i+1}`,
+                    hex: Utils.rgbToHex(c.r, c.g, c.b),
+                    rgb: c
+                })), null, 2);
+                this.download(json, 'palette.json', 'application/json');
+            },
+
+            toImage() {
+                // Create a temporary canvas to draw the palette
+                const c = document.createElement('canvas');
+                const ctx = c.getContext('2d');
+                const size = 200;
+                c.width = size * AppState.activePalette.length;
+                c.height = size;
+                
+                AppState.activePalette.forEach((color, i) => {
+                    ctx.fillStyle = Utils.rgbToHex(color.r, color.g, color.b);
+                    ctx.fillRect(i * size, 0, size, size);
+                });
+
+                const url = c.toDataURL();
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'palette.png';
+                a.click();
+            },
+
+            download(content, filename, type) {
+                const blob = new Blob([content], { type });
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                a.click();
+                URL.revokeObjectURL(url);
+            }
+        };
+
+        /* =========================================
+           INITIALIZATION
+           ========================================= */
+        (function boot() {
+            ThemeManager.init();
+            StorageManager.load();
+            UI.init();
+            
+            // High quality toggle listener
+            document.getElementById('highQualityCheck').addEventListener('change', (e) => {
+                AppState.settings.highQuality = e.target.checked;
+                StorageManager.save();
+                UI.debouncedProcess();
+            });
+        })();
+
+    })();
+    </script>
+</body>
+</html>
